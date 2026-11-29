@@ -1,0 +1,71 @@
+# Tiny Tapeout project information
+project:
+  title:        "Protocol Emulator"      # Project title
+  author:       "KiyotakaAyanokouji280"  # Your name
+  discord:      ""      # Your discord username, for communication and automatically assigning you a Tapeout role (optional)
+  description:  "Programmable cycle-accurate bit-banging sequencer: load a program over UART and emulate UART, SPI, I2C or any custom protocol"
+  language:     "SystemVerilog" # other examples include SystemVerilog, Amaranth, VHDL, etc
+  clock_hz:     50000000       # Clock frequency in Hz (or 0 if not applicable)
+
+  # How many tiles your design occupies? A single tile is about 202x155 uM.
+  tiles: "8x4"          # Valid values: 1x1, 1x2, 2x2, 3x2, 4x2, 6x2, 8x2, 3x4, 4x4, 5x4, 6x4 or 8x4
+
+  # Your top module name must start with "tt_um_". Make it unique by including your github username:
+  top_module:  "tt_um_kiyotakaayanokouji280_protocol_emulator"
+
+  # List your project's source files here.
+  # Source files must be in ./src and you must list each source file separately, one per line.
+  # Don't forget to also update `PROJECT_SOURCES` in test/Makefile.
+  source_files:
+    - "project.sv"
+    - "input_sync.sv"
+    - "reset_sync.sv"
+    - "host_uart_rx.sv"
+    - "host_uart_tx.sv"
+    - "frame_rx.sv"
+    - "frame_tx.sv"
+    - "cmd_ctrl.sv"
+    - "config_regs.sv"
+    - "fifo.sv"
+    - "imem.sv"
+    - "bb_core.sv"
+    - "gpr_file.sv"
+    - "delay_counter.sv"
+    - "shift_reg.sv"
+    - "pin_io.sv"
+
+# The pinout of your project. Leave unused pins blank. DO NOT delete or add any pins.
+# This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
+pinout:
+  # Inputs
+  ui[0]: "HOST_RX (UART from PC, 115200 8N1)"
+  ui[1]: "IN1 (emulator input, pin index 15)"
+  ui[2]: "IN2 (emulator input, pin index 16)"
+  ui[3]: "IN3 (emulator input, pin index 17)"
+  ui[4]: "IN4 (emulator input, pin index 18)"
+  ui[5]: "IN5 (emulator input, pin index 19)"
+  ui[6]: "IN6 (emulator input, pin index 20)"
+  ui[7]: "IN7 (emulator input, pin index 21)"
+
+  # Outputs
+  uo[0]: "HOST_TX (UART to PC, 115200 8N1)"
+  uo[1]: "OUT1 (emulator output, pin index 8)"
+  uo[2]: "OUT2 (emulator output, pin index 9)"
+  uo[3]: "OUT3 (emulator output, pin index 10)"
+  uo[4]: "OUT4 (emulator output, pin index 11)"
+  uo[5]: "OUT5 (emulator output, pin index 12)"
+  uo[6]: "OUT6 (emulator output, pin index 13)"
+  uo[7]: "OUT7 (emulator output, pin index 14)"
+
+  # Bidirectional pins
+  uio[0]: "IO0 (emulator I/O, open-drain capable, pin index 0)"
+  uio[1]: "IO1 (emulator I/O, open-drain capable, pin index 1)"
+  uio[2]: "IO2 (emulator I/O, open-drain capable, pin index 2)"
+  uio[3]: "IO3 (emulator I/O, open-drain capable, pin index 3)"
+  uio[4]: "IO4 (emulator I/O, open-drain capable, pin index 4)"
+  uio[5]: "IO5 (emulator I/O, open-drain capable, pin index 5)"
+  uio[6]: "IO6 (emulator I/O, open-drain capable, pin index 6)"
+  uio[7]: "IO7 (emulator I/O, open-drain capable, pin index 7)"
+
+# Do not change!
+yaml_version: 6

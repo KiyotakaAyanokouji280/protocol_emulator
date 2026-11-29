@@ -2,16 +2,17 @@
 // tt_um_kiyotakaayanokouji280_protocol_emulator: Tiny Tapeout top level of the BitBang protocol emulator.
 //
 // Pin map (architecture.md section 2)
-//   ui_in[0]     host UART RX (from the PC's USB-UART adapter)
-//   uo_out[0]    host UART TX
-//   ui_in[7:1]   emulator inputs        -> pin indexes 15..21 (in1..in7)
+//   ui_in[1]     host UART RX   (Tiny Tapeout's suggested "ui_in[1] RX / uo_out[0] TX"
+//   uo_out[0]    host UART TX    pair, so the demo board's RP2350 can bridge USB)
+//   ui_in[0]     emulator input in1      -> pin index 15
+//   ui_in[7:2]   emulator inputs in2..in7 -> pin indexes 16..21
 //   uo_out[7:1]  emulator outputs       -> pin indexes  8..14 (out1..out7)
 //   uio[7:0]     emulator bidirectional -> pin indexes  0..7  (uio0..uio7)
 //   ena          ignored (always 1 when the design is selected)
 //
 // Block diagram
 //
-//   ui_in[0] -> input_sync -> host_uart_rx -> frame_rx -> cmd_ctrl -> frame_tx
+//   ui_in[1] -> input_sync -> host_uart_rx -> frame_rx -> cmd_ctrl -> frame_tx
 //                                                           |  |  |      |
 //                                    config_regs <----------+  |  |  host_uart_tx -> uo_out[0]
 //                                         |                    |  |
@@ -20,7 +21,7 @@
 //                     v                                           |
 //   TX FIFO (txn) --> bb_core --> RX FIFO ------------------------+
 //                       |  ^
-//                    pin_io <-- input_sync <-- ui_in[7:1], uio_in
+//                    pin_io <-- input_sync <-- ui_in[7:2], ui_in[0], uio_in
 //                       |
 //                       +--> uo_out[7:1], uio_out, uio_oe
 //
@@ -83,10 +84,10 @@ module tt_um_kiyotakaayanokouji280_protocol_emulator #(
     logic [N_BIDIR-1:0] bidir_in;
 
     input_sync #(.WIDTH(1), .STAGES(2), .RESET_VAL(1'b1)) u_sync_host (
-        .clk(clk), .rst(rst_pin), .async_in(ui_in[0]), .sync_out(host_rx)
+        .clk(clk), .rst(rst_pin), .async_in(ui_in[1]), .sync_out(host_rx)
     );
     input_sync #(.WIDTH(N_IN), .STAGES(2), .RESET_VAL({N_IN{1'b1}})) u_sync_in (
-        .clk(clk), .rst(rst_pin), .async_in(ui_in[7:1]), .sync_out(emu_in)
+        .clk(clk), .rst(rst_pin), .async_in({ui_in[7:2], ui_in[0]}), .sync_out(emu_in)
     );
     input_sync #(.WIDTH(N_BIDIR), .STAGES(2), .RESET_VAL({N_BIDIR{1'b1}})) u_sync_uio (
         .clk(clk), .rst(rst_pin), .async_in(uio_in), .sync_out(bidir_in)

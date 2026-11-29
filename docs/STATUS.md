@@ -76,4 +76,6 @@ Run a block: `cd tb/<block> && make` (override params: `make PARAMS="X=1 Y=2"`).
 - Top module: tt_um_kiyotakaayanokouji280_protocol_emulator (src/project.sv). info.yaml: 8x4 tiles, clock_hz 50000000.
 - Regression from the repo: `python3 verif/run_all.py --netlist`, 37 configurations, 309/309. CI-style `cd test && make`: 23/23. GL rehearsal (GATES=yes, real-baud netlist): 3 smoke tests pass, 20 skipped.
 - Decided: power-up levels are set in software (config 0x03 + the program), or with external pull resistors on uio pins. 50 MHz from the RP2350 is exact (100 MHz / 2).
-- Open: move host RX to ui_in[1] (TT USB-UART pin option)? Re-run area on the sg13cmos5l liberty. Then hardening.
+- Host RX moved to ui_in[1] (TT "ui_in[1] RX / uo_out[0] TX" pair); in1 moved to ui_in[0]. test_pin_map now reads each input at both levels (the old single pattern could not tell the two wirings apart). Regression 309/309; GL rehearsal 3/3.
+- publish.ps1: Windows PowerShell script that sets git identity, adds the safe.directory exception, keeps LF, restores executable bits, commits, and pushes with -Push. Tested on a scratch copy with a sandboxed git config.
+- Open: RP2350 USB-serial bridge script (MicroPython) for the demo board. Re-run area on the sg13cmos5l liberty. Then hardening.

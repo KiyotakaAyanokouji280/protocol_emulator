@@ -12,7 +12,7 @@ a UART, an SPI master, an I2C master, or any custom serial protocol.
 
 Main blocks:
 
-- **Host link**: a 115200-baud UART (`ui[0]` RX, `uo[0]` TX) carrying framed
+- **Host link**: a 115200-baud UART (`ui[1]` RX, `uo[0]` TX, Tiny Tapeout's standard USB-UART pins) carrying framed
   commands: `SYNC 0x5A, CMD, LEN, PAYLOAD, CSUM`. Each frame gets exactly one
   ACK/NAK response. Commands: write/read program memory, push data to the
   program, pop results, read status, write config, run, halt, core reset.
@@ -33,8 +33,10 @@ documented cycle count, so waveforms are deterministic.
 ## How to test
 
 1. Set the project clock to 50 MHz and reset the design.
-2. Connect a 3.3 V USB-UART adapter: adapter TX to `ui[0]`, adapter RX to
-   `uo[0]`, 115200 8N1.
+2. Connect the host UART at 115200 8N1: either the demo board's RP2350 as a
+   USB-serial bridge on `ui[1]` / `uo[0]`, or a 3.3 V USB-UART adapter
+   (adapter TX to `ui[1]`, adapter RX to `uo[0]`). In the adapter case, keep
+   the RP2350 from driving the inputs.
 3. From the PC: write config `0x03` (output idle levels) and, if needed, config
    `0x00` (open-drain mask). Then send `WRITE_MEM` for each program word,
    then `RUN`.
@@ -68,7 +70,7 @@ bit:    OUT   out1
 
 ## External hardware
 
-- A 3.3 V USB-UART adapter for the host link.
+- The host link: the demo board's RP2350 (USB) or a 3.3 V USB-UART adapter.
 - The device under emulation (any UART/SPI/I2C peripheral) on the emulator pins.
 - Pull-up resistors on open-drain lines (I2C). Bidirectional pins are released
   (high-Z) from reset until the program first drives them, so an external

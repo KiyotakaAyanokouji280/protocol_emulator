@@ -38,8 +38,8 @@ project:
 # This section is for the datasheet/website. Use descriptive names (e.g., RX, TX, MOSI, SCL, SEG_A, etc.).
 pinout:
   # Inputs
-  ui[0]: "HOST_RX (UART from PC, 115200 8N1)"
-  ui[1]: "IN1 (emulator input, pin index 15)"
+  ui[0]: "IN1 (emulator input, pin index 15)"
+  ui[1]: "HOST_RX (UART from PC, 115200 8N1)"
   ui[2]: "IN2 (emulator input, pin index 16)"
   ui[3]: "IN3 (emulator input, pin index 17)"
   ui[4]: "IN4 (emulator input, pin index 18)"

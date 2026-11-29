@@ -28,6 +28,21 @@ from frames import SYNC, csum
 TRACE = os.environ.get("BB_TRACE", "0") == "1"
 
 
+# Pad wiring (docs/architecture.md section 2):
+#   host UART RX = ui_in[1], host UART TX = uo_out[0]
+#   emulator inputs in1..in7 (pin indexes 15..21) = ui_in[0], ui_in[2..7]
+HOST_RX_BIT = 1
+IN_TO_UI_BIT = {1: 0, 2: 2, 3: 3, 4: 4, 5: 5, 6: 6, 7: 7}
+
+
+def in_to_ui(vec7):
+    """7-bit in1..in7 vector (bit k-1 = in k) -> ui_in bit positions."""
+    ui = 0
+    for k, bit in IN_TO_UI_BIT.items():
+        ui |= ((vec7 >> (k - 1)) & 1) << bit
+    return ui
+
+
 class ChipError(AssertionError):
     pass
 
@@ -41,7 +56,7 @@ class World:
         self.t = 0
         self.devices = []
         self.pullup = 0xFF           # uio pins with a pull-up resistor
-        self.ui_idle = 0xFE          # level of undriven emulator inputs ui_in[7:1]
+        self.in_idle = 0x7F          # level of undriven emulator inputs (bit k-1 = in k)
         self.od_expected = 0x00      # uio pins that must be open-drain
         self.inputs_only = 0x00      # uio pins the chip must never drive
         self.bus = 0xFF
@@ -99,8 +114,8 @@ class World:
                 self.fail("two devices drive the same uio pin")
             drv_m |= dev.drive_mask
             drv_v |= dev.drive_val & dev.drive_mask
-            ui_m |= dev.ui_mask
-            ui_v |= dev.ui_val & dev.ui_mask
+            ui_m |= dev.in_mask
+            ui_v |= dev.in_val & dev.in_mask
         coe, cval = self.uio_oe, self.uio_out
         if coe & drv_m:
             self.fail(f"CONTENTION: chip and device both drive uio {coe & drv_m:#04x}")
@@ -123,7 +138,8 @@ class World:
                 lvl = 0
             bus |= lvl << i
         self.bus = bus
-        ui = (self.ui_idle & ~ui_m & 0xFE) | (ui_v & 0xFE) | self.host.line
+        ins = (self.in_idle & ~ui_m & 0x7F) | (ui_v & 0x7F)
+        ui = in_to_ui(ins) | (self.host.line << HOST_RX_BIT)
         self.dut.ui_in.value = ui & 0xFF
         self.dut.uio_in.value = bus
 
@@ -149,15 +165,15 @@ class Device:
     low = 0           # uio pins pulled low (open-drain)
     drive_mask = 0    # uio pins driven push-pull
     drive_val = 0
-    ui_mask = 0       # ui_in pins driven (bits 1..7)
-    ui_val = 0
+    in_mask = 0       # emulator inputs driven (bit k-1 = in k)
+    in_val = 0
 
     def step(self, w):
         pass
 
 
 # ======================================================================
-# Host PC: UART TX into ui_in[0], UART RX monitor on uo_out[0]
+# Host PC: UART TX into ui_in[1], UART RX monitor on uo_out[0]
 # ======================================================================
 class HostUart(Device):
     def __init__(self, w, cpb):
@@ -182,7 +198,7 @@ class HostUart(Device):
             self.txq.append((b & 0xFF, stop_level))
 
     def step(self, w):
-        # ---- TX (our ui_in[0])
+        # ---- TX (the chip's ui_in[1])
         if self.tx_bits is None and self.txq:
             b, stop = self.txq.pop(0)
             self.tx_bits = [0] + [(b >> i) & 1 for i in range(8)] + [stop]
@@ -383,12 +399,12 @@ class UartRxDevice(Device):
 
 
 class UartTxDevice(Device):
-    """Sends UART bytes INTO the chip on emulator input ui_in[pin] (pin 1..7)."""
+    """Sends UART bytes INTO the chip on emulator input in<pin> (pin 1..7)."""
 
     def __init__(self, pin, cpb, scale=1.0):
         self.pin, self.cpb, self.scale = pin, cpb, scale
-        self.ui_mask = 1 << pin
-        self.ui_val = 1 << pin
+        self.in_mask = 1 << (pin - 1)
+        self.in_val = 1 << (pin - 1)
         self.q = []
         self.bits = None
         self.t0 = 0
@@ -414,7 +430,7 @@ class UartTxDevice(Device):
                 self.bits = None
             else:
                 lvl = self.bits[k]
-        self.ui_val = lvl << self.pin
+        self.in_val = lvl << (self.pin - 1)
 
 
 class SpiSlave(Device):

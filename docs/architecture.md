@@ -42,9 +42,9 @@ Division of labor: the host decides *what* data is sent. The program decides *wh
 
 | Pins | Use |
 |---|---|
-| `ui_in[0]` | Host UART RX |
+| `ui_in[1]` | Host UART RX (moved from ui_in[0] on 2026-11-29 to match Tiny Tapeout's "ui_in[1] RX / uo_out[0] TX" USB-UART pair) |
 | `uo_out[0]` | Host UART TX |
-| `ui_in[7:1]` | Emulator inputs, `N_IN` = 7 (parameter) |
+| `ui_in[0]`, `ui_in[7:2]` | Emulator inputs in1, in2..in7 (pin indexes 15..21), `N_IN` = 7 |
 | `uo_out[7:1]` | Emulator outputs, `N_OUT` = 7 (parameter) |
 | `uio[7:0]` | Emulator bidirectional, open-drain capable, `N_BIDIR` = 8 (parameter) |
 | `clk` | 50 MHz clock, from an external crystal oscillator for bring-up |
@@ -95,7 +95,7 @@ Removed from the first list: general ALU (not needed), separate buffer blocks (t
 Host side:
 
 ```
- PC --USB--> USB-UART adapter --> ui_in[0] --> host UART RX --> frame parser
+ PC --USB--> USB-UART (adapter or demo-board RP2350) --> ui_in[1] --> host UART RX --> frame parser
                                                                    |
                                                            command FSM --> config/status,
                                                                    |     instruction memory
@@ -410,7 +410,7 @@ See `synth/area_report.txt` (regenerate with `synth/area.sh`). Total is about
 |---|---|
 | Pin reset | `reset_sync` (async assert, sync release, 2 stages) -> `rst_pin` for every block |
 | Core reset | `core_rst = rst_pin \| core_reset_q`. The CORE_RESET pulse from cmd_ctrl is registered once, so the reset net (core, both FIFOs, pins) is driven from a flop. CORE_RESET therefore takes effect one cycle after the command is accepted; the halt (run_clr) happens on the accept edge |
-| Input sync | 2 flops on ui_in[0] (reset 1), ui_in[7:1] (reset 1), uio_in (reset 1) |
+| Input sync | 2 flops on ui_in[1] host RX (reset 1), {ui_in[7:2], ui_in[0]} inputs (reset 1), uio_in (reset 1) |
 | Instruction memory read | `raddr = running ? core : host`. Only one read mux |
 | FIFOs | TX FIFO transactional (host writes, core reads), RX FIFO plain (core writes, host reads). Both are cleared by CORE_RESET |
 | Outputs | uo_out[0] = host UART TX flop. uo_out[7:1], uio_out, uio_oe come straight from pin_io flops, so no pad glitches |
@@ -492,11 +492,11 @@ timing is tight, declare it false in the SDC, or register the READ_MEM data.
    and re-harden.
 4. **Stop-and-wait with no sequence number.** If an ACK is lost, the retry
    repeats the command (a duplicate PUSH_TX). This is a protocol limitation.
-6. **Host UART pins vs the demo board (OPEN).** Tiny Tapeout's pinout guide
-   suggests "ui_in[3] - RX / uo_out[4] - TX" or "ui_in[1] - RX / uo_out[0] - TX"
-   for talking to the design through the board's RP2350 over USB. The current
-   map (RX ui_in[0], TX uo_out[0]) matches neither, so the PC needs a
-   separate USB-UART adapter on the Pmod header. Moving RX to ui_in[1] would
-   allow the second option. This needs an RP2350-side UART bridge script,
-   which the firmware does not document.
+6. **Host UART pins vs the demo board.** DONE 2026-11-29: host RX moved to
+   ui_in[1], TX stays on uo_out[0]. This is Tiny Tapeout's suggested
+   "ui_in[1] - RX / uo_out[0] - TX" pair, so a PC can reach the chip through
+   the demo board's USB and RP2350 instead of a separate adapter. Emulator
+   input in1 moved to ui_in[0]; pin indexes and programs are unchanged.
+   Still to do: the RP2350-side bridge (a MicroPython script that forwards
+   USB serial to these pins), which the firmware docs do not describe.
 5. ~~Top module name~~ DONE: `tt_um_kiyotakaayanokouji280_protocol_emulator` (GitHub user KiyotakaAyanokouji280).

@@ -1,6 +1,6 @@
 """Chip-level tests of tt_um_kiyotakaayanokouji280_protocol_emulator through its real pins.
 
-The test plays the host PC (frames over the UART on ui_in[0] / uo_out[0])
+The test plays the host PC (frames over the UART on ui_in[1] / uo_out[0])
 and the target devices (UART, SPI, I2C models on the emulator pins); see
 verif/common/sysenv.py. Programs are assembled with verif/common/bb_isa.py and
 loaded with WRITE_MEM, exactly as the PC tool will do it. Nothing reaches
@@ -195,24 +195,29 @@ async def test_every_nak_code(dut):
 
 @cocotb.test(skip=GL)
 async def test_pin_map(dut):
-    """Top-level wiring: out1..7 -> uo_out[1..7], uio0..7 -> uio, in1..7 <- ui_in[1..7]."""
+    """Top-level wiring: out1..7 -> uo_out[1..7], uio0..7 -> uio,
+    in1 <- ui_in[0], in2..7 <- ui_in[2..7] (host RX is ui_in[1]).
+    Every input is read at both levels (a pattern, then its complement), so a
+    swapped pin cannot hide behind another line's idle level."""
     w, h = await boot(dut)
-    w.ui_idle = 0b1011_0010                                   # in1..in7 = 1,0,0,1,1,0,1
-    await setup_program(h, P.pin_map_probe())
-    await w.cycles(200)
-    assert w.uo >> 1 == 0b1010101, f"uo_out {w.uo:#04x}"
-    assert w.uio_oe == 0xFF and w.uio_out == 0x96, f"uio {w.uio_out:#04x}/{w.uio_oe:#04x}"
-    b1 = ok(await h.pop_rx())[0]
-    b2 = ok(await h.pop_rx())[0]
-    ins = [(w.ui_idle >> k) & 1 for k in range(1, 8)]
-    exp1 = 0
-    for bit in ins + [1]:                                     # in1..in7, then out3 readback
-        exp1 = (exp1 << 1) | bit
+    await h.load(assemble(P.pin_map_probe()))
     exp2 = 0
     for k in range(8):                                        # uio0 first
         exp2 = (exp2 << 1) | ((0x96 >> k) & 1)
-    assert b1 == exp1, f"inputs byte {b1:08b} != {exp1:08b}"
-    assert b2 == exp2, f"uio byte {b2:08b} != {exp2:08b}"
+    for pattern in (0b1011001, 0b0100110):                    # in1..in7, bit k-1 = in k
+        w.in_idle = pattern
+        ok(await h.core_reset())
+        ok(await h.run())
+        await w.cycles(200)
+        assert w.uo >> 1 == 0b1010101, f"uo_out {w.uo:#04x}"
+        assert w.uio_oe == 0xFF and w.uio_out == 0x96, f"uio {w.uio_out:#04x}/{w.uio_oe:#04x}"
+        b1 = ok(await h.pop_rx())[0]
+        b2 = ok(await h.pop_rx())[0]
+        exp1 = 0
+        for bit in [(pattern >> (k - 1)) & 1 for k in range(1, 8)] + [1]:   # in1..in7, out3
+            exp1 = (exp1 << 1) | bit
+        assert b1 == exp1, f"pattern {pattern:07b}: inputs byte {b1:08b} != {exp1:08b}"
+        assert b2 == exp2, f"uio byte {b2:08b} != {exp2:08b}"
     w.check()
 
 

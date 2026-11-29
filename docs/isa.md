@@ -79,7 +79,7 @@ pin = [11:7], reg = [11:8], level = [0], imm8 = [7:0], n = [11:0], target = [6:0
 |---|---|---|---|
 | 0–7 | `uio0`–`uio7` | `uio[7:0]` | bidirectional, open-drain capable |
 | 8–14 | `out1`–`out7` | `uo_out[7:1]` | output only (read back = driven value) |
-| 15–21 | `in1`–`in7` | `ui_in[7:1]` | input only |
+| 15–21 | `in1`–`in7` | `in1` = `ui_in[0]`, `in2`–`in7` = `ui_in[2]`–`ui_in[7]` | input only |
 | 22–31 | – | unused | read 0, writes ignored |
 
 Bidirectional pins are released after reset in both modes and become driven

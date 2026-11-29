@@ -16,7 +16,7 @@ Assembly syntax (one instruction per line, ';' or '#' starts a comment):
 Pin names (default parameters N_BIDIR=8, N_OUT=7, N_IN=7):
     uio0..uio7  -> 0..7      (bidirectional)
     out1..out7  -> 8..14     (uo_out[1..7])
-    in1..in7    -> 15..21    (ui_in[1..7])
+    in1..in7    -> 15..21    (in1 = ui_in[0], in2..in7 = ui_in[2..7])
     p0..p31     -> raw index
 """
 import re
